@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "variables": {},
+  "flows": [
+    {
+      "key": "2cc656e5-03d7-4155-9815-e29ecf801593",
+      "name": "Gmail · list messages",
+      "credentials": [
+        {
+          "type": "plugin:67a85bf83b79c63a1cbf769fff2419f3ada62c7c3c590d197de330e568fa590e",
+          "name": "Gmail readonly smoke account"
+        }
+      ],
+      "settings": {
+        "tags": [
+          "node-smoke-test"
+        ]
+      },
+      "definition": {
+        "edges": [
+          {
+            "from": "start",
+            "to": "read"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "start",
+            "type": "trigger.start",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "config": {}
+          },
+          {
+            "id": "read",
+            "type": "tenantpkg.gmail.gmail.messages@0.1.0:58c0038d9c889cb03e856f5cf4334394a30a8d2ce068399adad8667d97c34bed",
+            "position": {
+              "x": 270,
+              "y": 0
+            },
+            "config": {
+              "operation": "list",
+              "credential": "rustmation:credential:0",
+              "query": [
+                {
+                  "name": "maxResults",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
