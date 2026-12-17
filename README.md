@@ -1,7 +1,7 @@
 # Gmail for Wormation
 
 `gmail.messages` lists, retrieves and sends messages in the selected account's
-mailbox. Use a Wormation release **newer than v0.32.0** with `http-alternative`
+mailbox. Use **Wormation v0.33.0 or later** with `http-alternative`
 support on every server and worker, and activate protocol 0.3. Verify both
 bundle checksums against their release digests.
 

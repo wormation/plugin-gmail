@@ -174,15 +174,13 @@ def check(args):
         assert result['status'] == 'failed' and not calls
         call(activate, **activation)
         if args.migration:
-            # The shared helper withdraws provider types; HTTP instead needs grant revocation.
-            def migration_call(method, **params):
-                if method == activate and not params['approvedTypes']:
-                    return withdraw()
-                return call(method, **params)
-
-            migration_call.url = call.url
+            provider_only = dict(activation, operations=[])
             for config in (LIST, GET, SEND):
-                api.migration(migration_call, [(NATIVE, generic), (kind, generic)], config, activation)
+                api.migration(call, [(NATIVE, generic), (kind, generic)], config, activation)
+                selected = accounts['send' if config == SEND else 'readonly']
+                call(activate, **provider_only)
+                api.migration(call, [(NATIVE, generic), (kind, selected)], config, provider_only)
+                call(activate, **activation)
             assert not calls
             api.check_second_version(call, args.bundle, dict(activation, operations=[]), flow_id)
         result = api.resume_snapshot(call, kind, dict(SEND, credential=accounts['send']), [ITEM],
