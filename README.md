@@ -28,25 +28,75 @@ fall back to HTTP. Verify mailbox identity before publishing any replacement.
 ## Use
 
 Import `smoke.json`, bind a linked read account and run with one input item.
-It lists at most one message. Each input produces `{status, headers, body}`.
+It lists at most one message. Gmail **0.2.0** returns the page, message or
+send receipt directly. For example, List can return one item like this:
+
+```json
+{"messages":[{"id":"m1","threadId":"t1"}],"nextPageToken":"again+/="}
+```
+
 List accepts ordered query pairs such as `q`, repeated `labelIds` and `pageToken`.
-Pass `{{ $json.body.nextPageToken }}` to continue when present. For Get
-(operation `message`), set Message ID to `{{ $json.body.messages[0].id }}`.
+Pass `{{ $json.nextPageToken }}` to another List only when a token exists.
+For Get (operation `message`), set Message ID to `{{ $json.messages[0].id }}`
+after checking the page contains a message. An empty mailbox page is still
+one item, even if `messages` is absent. Get preserves `payload.body`, MIME
+parts and attachments as returned by Gmail.
 
 Send posts once per input per attempt. Supply JSON such as
 `{"raw":"{{ $json.raw }}"}` with an already base64url-encoded MIME message.
-The node does not encode or rewrite `raw`. Disable retries for sends and check
-Sent Mail before retrying an uncertain response. Roll back by restoring and
-publishing the native revision; this cannot recall mail. Retain dependencies
-for pending runs. Keep custom endpoints, bodies above 10 MiB and batches above
-1,024 requests native. The worker deadline and output budget span all items.
+The node does not encode or rewrite `raw`. Access the receipt as `{{ $json.id }}`.
+Disable retries for Send. If the acknowledgement is lost or output processing
+fails, verify Sent Mail before considering another attempt.
+
+## Breaking change from 0.1.0
+
+1. Keep the prior version, provider, credentials and grants available for
+   pinned flows and queued runs. Enable and authorize 0.2.0 separately.
+   The native replacement catalog still targets 0.1.0.
+2. Review the upgrade in a draft. Either update expressions such as
+   `{{ $json.body.messages[0].id }}` → `{{ $json.messages[0].id }}` or check
+   **Raw data (full response)** (`useRawData: true`) for one redacted
+   `{status, headers, body}` per successful input. This setting only changes
+   output. Omission and `false` select direct output; use a JSON boolean.
+3. Check downstream action counts with read-only data. In direct mode a
+   top-level array produces one item per entry in order; `[]` skips downstream
+   actions. Objects retain all fields. Other array entries and scalar replies
+   use `value`; a top-level null or empty reply yields `{}`. Full mode keeps
+   arrays intact. Save and reopen the draft and publish only after approval.
+4. To roll back, restore and publish the previous revision. Do not replay
+   writes. Rolling back cannot recall sent mail.
+
+Keep custom endpoints, bodies above 10 MiB and batches above 1,024 requests
+native. Direct output is limited to 100,000 items and 16 MiB of serialized
+JSON across all windows. Overflow fails the execution. The worker deadline
+and output limits also apply in both modes.
 
 ## Verification
 
-Run `cargo test --locked`, `cargo clippy --locked --all-targets -- -D warnings`,
-`sh build.sh`, then `wormation-server plugin pack --manifest manifest.toml --provider-manifest provider.toml --component plugin.wasm --output target/gmail.wormation-plugin`.
+Use SDK 0.3.0 with `guest-v3` and `forms`. Check the export is
+`wormation:node/node@0.3.0`. Pack to a fresh path with the pinned provider.
+
+```sh
+cargo fmt --check
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+sh build.sh
+wasm-tools component wit plugin.wasm
+wormation-server plugin pack --manifest manifest.toml --provider-manifest provider.toml \
+  --component plugin.wasm --output target/gmail.wormation-plugin
+```
+
 Build the matching debug server and run `python3 crates/plugin-host/fixtures/mock_worker.py`
-from the core checkout. Here run `python3 -B parity.py --wormation PATH_TO_CORE --provider PATH_TO_GOOGLE_BUNDLE`.
-The disposable worker routes OAuth and Gmail requests to loopback. Use
-`--bundle PATH --export-smoke smoke.json` for a CI candidate. Add `--migration`
-with a matching replacement catalog, and `--marketplace` for published assets.
+from the core checkout. With Docker available, run here:
+
+```sh
+python3 -B parity.py --wormation PATH_TO_CORE --provider PATH_TO_GOOGLE_BUNDLE \
+  --previous PATH_TO_RELEASED_GMAIL_0.1.0_BUNDLE
+```
+
+The disposable worker routes OAuth and Gmail requests to loopback. The test
+imports the smoke flow, saves and reopens both output modes, and checks
+requests, results and failure behavior. `--previous` adds read-only upgrade
+and rollback checks; add `--migration` to test the old catalog separately.
+Use `--bundle PATH --export-smoke smoke.json` to refresh a candidate pin,
+then rerun without `--export-smoke`. Use `--marketplace` for published assets.

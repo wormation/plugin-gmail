@@ -35,7 +35,7 @@
           },
           {
             "id": "read",
-            "type": "tenantpkg.gmail.gmail.messages@0.1.0:58c0038d9c889cb03e856f5cf4334394a30a8d2ce068399adad8667d97c34bed",
+            "type": "tenantpkg.gmail.gmail.messages@0.2.0:a12b83f8d2724c4fe9afdf8eda733f667f774132dff9c96b64abf266c10eb813",
             "position": {
               "x": 270,
               "y": 0
