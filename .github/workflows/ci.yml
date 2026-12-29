@@ -12,11 +12,27 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - run: cargo fmt --check
       - run: cargo test --locked
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: node --test sender.test.mjs
+      - run: python3 check.py --policy-only
+  package:
+    needs: check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - id: build
-        uses: wormation/plugin-release-action@97bca9720ae4b14fca1d9114e6a8bbf05b12967a # v1.15.0
+        uses: wormation/plugin-release-action@9b0c3c1fb42ccf97a184667d561070cfa7dda8db # v1.23.0
+      # Keep the Linux build available to regenerate pins when the component changes.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gmail-candidate
           path: ${{ steps.build.outputs.bundle-path }}
           if-no-files-found: error
+      - name: Verify the exact candidate against the smoke flows and access policy
+        env:
+          BUNDLE: ${{ steps.build.outputs.bundle-path }}
+        run: python3 check.py --bundle "$BUNDLE"

@@ -9,6 +9,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
+name = "base64"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -221,8 +227,9 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "plugin-gmail"
-version = "0.2.0"
+version = "0.4.0"
 dependencies = [
+ "base64",
  "serde",
  "serde_json",
  "url",
@@ -279,6 +286,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
+ "serde_derive",
 ]
 
 [[package]]
@@ -516,10 +524,11 @@ dependencies = [
 
 [[package]]
 name = "wormation-plugin-sdk"
-version = "0.3.0"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "16a265bbbc198864d4d14c8097acc1b6c9a802fa9a9af5c16725e19b359d6061"
+checksum = "6c7ee8f970945d9d8439f20bbeba6337b377945edf116565b774c88ac1c0915c"
 dependencies = [
+ "serde",
  "serde_json",
  "wit-bindgen",
 ]

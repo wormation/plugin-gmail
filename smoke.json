@@ -7,7 +7,7 @@
       "name": "Gmail · list messages",
       "credentials": [
         {
-          "type": "plugin:67a85bf83b79c63a1cbf769fff2419f3ada62c7c3c590d197de330e568fa590e",
+          "type": "plugin:8f4941b3a31352581a27cb74a3f94a82e67f12660ad62f0536b2cc0dbaf7ac5a",
           "name": "Gmail readonly smoke account"
         }
       ],
@@ -35,7 +35,7 @@
           },
           {
             "id": "read",
-            "type": "tenantpkg.gmail.gmail.messages@0.2.0:057319951e0ff7cfaa9565865a6946a6890e2124cd756c7eb540febaa662fa78",
+            "type": "tenantpkg.gmail.gmail.messages@0.4.0:cb32f256ef80a4b4b651ac02c47c08ce425fd846fdcb68c0d402f9c3d924a355",
             "position": {
               "x": 270,
               "y": 0

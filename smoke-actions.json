@@ -1,0 +1,212 @@
+{
+  "format": 1,
+  "variables": {},
+  "flows": [
+    {
+      "key": "4f80a055-34c9-524a-bb16-dd228cf515d9",
+      "name": "Gmail · Inbox",
+      "settings": {
+        "tags": [
+          "node-smoke-test"
+        ]
+      },
+      "credentials": [
+        {
+          "name": "Gmail read",
+          "type": "plugin:8f4941b3a31352581a27cb74a3f94a82e67f12660ad62f0536b2cc0dbaf7ac5a"
+        }
+      ],
+      "definition": {
+        "nodes": [
+          {
+            "id": "watch",
+            "type": "tenantpkg.gmail.gmail.messageReceived@0.4.0:cb32f256ef80a4b4b651ac02c47c08ce425fd846fdcb68c0d402f9c3d924a355",
+            "config": {
+              "applicationId": "mail",
+              "accountId": "support"
+            },
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "id": "get",
+            "type": "tenantpkg.gmail.gmail.messages@0.4.0:cb32f256ef80a4b4b651ac02c47c08ce425fd846fdcb68c0d402f9c3d924a355",
+            "config": {
+              "credential": "rustmation:credential:0",
+              "operation": "message",
+              "message": "{{ $json.id }}"
+            },
+            "position": {
+              "x": 270,
+              "y": 0
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "watch",
+            "to": "get"
+          }
+        ]
+      }
+    },
+    {
+      "key": "2446eb23-a6b8-52bb-963e-2191dbb1a80f",
+      "name": "Gmail · Review request",
+      "settings": {
+        "tags": [
+          "node-smoke-test"
+        ]
+      },
+      "credentials": [
+        {
+          "name": "Gmail send",
+          "type": "plugin:8f4941b3a31352581a27cb74a3f94a82e67f12660ad62f0536b2cc0dbaf7ac5a"
+        }
+      ],
+      "definition": {
+        "nodes": [
+          {
+            "id": "start",
+            "type": "trigger.start",
+            "config": {},
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "id": "send",
+            "type": "tenantpkg.gmail.gmail.messages@0.4.0:cb32f256ef80a4b4b651ac02c47c08ce425fd846fdcb68c0d402f9c3d924a355",
+            "config": {
+              "credential": "rustmation:credential:0",
+              "operation": "sendAndWait",
+              "to": "fixture@example.test",
+              "subject": "Invoice review",
+              "text": "Please review this invoice."
+            },
+            "position": {
+              "x": 270,
+              "y": 0
+            }
+          },
+          {
+            "id": "review",
+            "type": "core.approval",
+            "config": {
+              "approverEmail": "fixture@example.test",
+              "timeoutSeconds": 3600,
+              "prompt": "Approve the invoice?"
+            },
+            "position": {
+              "x": 540,
+              "y": 0
+            }
+          },
+          {
+            "id": "approved",
+            "type": "core.noop",
+            "config": {},
+            "position": {
+              "x": 810,
+              "y": -160
+            }
+          },
+          {
+            "id": "rejected",
+            "type": "core.noop",
+            "config": {},
+            "position": {
+              "x": 810,
+              "y": 0
+            }
+          },
+          {
+            "id": "timeout",
+            "type": "core.noop",
+            "config": {},
+            "position": {
+              "x": 810,
+              "y": 160
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "start",
+            "to": "send"
+          },
+          {
+            "from": "send",
+            "to": "review"
+          },
+          {
+            "from": "review",
+            "to": "approved",
+            "from_port": "approved"
+          },
+          {
+            "from": "review",
+            "to": "rejected",
+            "from_port": "rejected"
+          },
+          {
+            "from": "review",
+            "to": "timeout",
+            "from_port": "timeout"
+          }
+        ]
+      }
+    },
+    {
+      "key": "ea505507-49f7-5abc-9b79-13e302f1c20f",
+      "name": "Gmail · Deletion safety check",
+      "settings": {
+        "tags": [
+          "node-smoke-test"
+        ]
+      },
+      "credentials": [
+        {
+          "name": "Gmail delete",
+          "type": "plugin:8d7741c101d5e472480d5b410e20d38288dbf98466c563a9171b215d5710064a"
+        }
+      ],
+      "definition": {
+        "nodes": [
+          {
+            "id": "start",
+            "type": "trigger.start",
+            "config": {},
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "id": "delete",
+            "type": "tenantpkg.gmail.gmail.delete@0.4.0:cb32f256ef80a4b4b651ac02c47c08ce425fd846fdcb68c0d402f9c3d924a355",
+            "config": {
+              "credential": "rustmation:credential:0",
+              "resource": "messages",
+              "message": "fixture-only",
+              "confirmDelete": false
+            },
+            "position": {
+              "x": 270,
+              "y": 0
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "start",
+            "to": "delete"
+          }
+        ]
+      }
+    }
+  ]
+}

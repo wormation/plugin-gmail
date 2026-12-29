@@ -1,20 +1,86 @@
 id = "gmail"
-version = "0.2.0"
-kinds = ["gmail.messages"]
-icon = "mail"
+version = "0.4.0"
+kinds = ["gmail.messages", "gmail.delete", "gmail.messageReceived"]
+icon = "plugin:gmail"
 protocol = "0.3.0"
-requires_provider = "google@0.1.0#06a817e1e7bdbba2ab484c5ee389d51906f2abe294363b12bae87d37c098fa39"
+hosts = ["accounts.google.com", "gmail.googleapis.com", "oauth2.googleapis.com"]
+
+[icons]
+gmail = "icons/gmail.svg"
 
 [execution."gmail.messages"]
-automatic_retry = true
-requires = ["expressions", "batch", "http", "http-alternative", "http-body-10m"]
+automatic_retry = false
+requires = ["expressions", "batch", "http", "http-alternative", "http-body-10m", "dependent-choices", "execution-metadata", "choices:labelId", "choices:message", "choices:draftId", "choices:threadId"]
+
+[execution."gmail.delete"]
+automatic_retry = false
+requires = ["expressions", "batch", "http", "choices:message", "choices:threadId"]
+
+[execution."gmail.messageReceived"]
+automatic_retry = false
+requires = ["callback-trigger"]
 
 [[credential_bindings]]
-type = "gmail_read"
+type = "gmail"
 kinds = ["gmail.messages"]
 required = true
 
 [[credential_bindings]]
-type = "gmail_send"
-kinds = ["gmail.messages"]
+type = "deletion"
+kinds = ["gmail.delete"]
 required = true
+
+[[credential_types]]
+id = "gmail"
+label = "Gmail"
+origin = "https://gmail.googleapis.com"
+fields = [
+  { name = "access", label = "Access", secret = false, default = "read", options = [{ value = "read", label = "Read only" }, { value = "send", label = "Send only" }, { value = "both", label = "Read and send" }, { value = "drafts", label = "Manage drafts" }, { value = "modify", label = "Read, send and modify mail" }], description = "Use Read and send for replies, Manage drafts for drafts alone, or Modify for labels, read state and trash. Changing access requires a new credential." },
+  { name = "client_id", label = "Client ID", secret = false },
+  { name = "client_secret", label = "Client secret", secret = true },
+]
+[credential_types.auth]
+kind = "oauth2_authorization_code"
+client_id = "client_id"
+client_secret = "client_secret"
+authorization_url = "https://accounts.google.com/o/oauth2/v2/auth"
+token_url = "https://oauth2.googleapis.com/token"
+offline = true
+permissions = [
+  { value = "read", scope = "https://www.googleapis.com/auth/gmail.readonly", routes = [{ method = "GET", path = "/gmail/v1/users/me/messages" }, { method = "GET", path = "/gmail/v1/users/me/threads" }, { method = "GET", path = "/gmail/v1/users/me/drafts" }] },
+  { value = "send", scope = "https://www.googleapis.com/auth/gmail.send", routes = [{ method = "POST", path = "/gmail/v1/users/me/messages/send" }] },
+  { value = "both", scope = "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send", routes = [{ method = "GET", path = "/gmail/v1/users/me/messages" }, { method = "GET", path = "/gmail/v1/users/me/threads" }, { method = "GET", path = "/gmail/v1/users/me/drafts" }, { method = "POST", path = "/gmail/v1/users/me/messages/send" }] },
+  { value = "drafts", scope = "https://www.googleapis.com/auth/gmail.drafts", routes = [{ method = "GET", path = "/gmail/v1/users/me/drafts" }, { method = "POST", path = "/gmail/v1/users/me/drafts" }, { method = "DELETE", path = "/gmail/v1/users/me/drafts" }] },
+  { value = "modify", scope = "https://www.googleapis.com/auth/gmail.modify", routes = [{ method = "GET", path = "/gmail/v1/users/me/messages" }, { method = "GET", path = "/gmail/v1/users/me/threads" }, { method = "GET", path = "/gmail/v1/users/me/drafts" }, { method = "POST", path = "/gmail/v1/users/me/messages" }, { method = "POST", path = "/gmail/v1/users/me/threads" }, { method = "POST", path = "/gmail/v1/users/me/drafts" }, { method = "DELETE", path = "/gmail/v1/users/me/drafts" }] },
+]
+
+[credential_types.auth.lookup]
+path = "/gmail/v1/users/me/labels"
+access = ["read", "both", "modify"]
+additional = [
+  { path = "/gmail/v1/users/me/messages", access = ["read", "both", "modify"] },
+  { path = "/gmail/v1/users/me/threads", access = ["read", "both", "modify"] },
+  { path = "/gmail/v1/users/me/drafts", access = ["read", "both", "drafts", "modify"] },
+]
+
+[[credential_types]]
+id = "deletion"
+label = "Gmail · Permanent deletion"
+origin = "https://gmail.googleapis.com"
+fields = [
+  { name = "access", label = "Access", secret = false, default = "delete", options = [{ value = "delete", label = "Delete only" }, { value = "pick", label = "Delete and find IDs" }], description = "Deletion bypasses Trash. Only grant read access if you need to search for message and thread IDs." },
+  { name = "client_id", label = "Client ID", secret = false },
+  { name = "client_secret", label = "Client secret", secret = true },
+]
+[credential_types.auth]
+kind = "oauth2_authorization_code"
+client_id = "client_id"
+client_secret = "client_secret"
+authorization_url = "https://accounts.google.com/o/oauth2/v2/auth"
+token_url = "https://oauth2.googleapis.com/token"
+offline = true
+lookup = { path = "/gmail/v1/users/me/messages", access = ["pick"], additional = [{ path = "/gmail/v1/users/me/threads", access = ["pick"] }] }
+permissions = [
+  { value = "delete", scope = "https://www.googleapis.com/auth/gmail.messages.delete", routes = [{ method = "DELETE", path = "/gmail/v1/users/me/messages" }, { method = "DELETE", path = "/gmail/v1/users/me/threads" }] },
+  { value = "pick", scope = "https://www.googleapis.com/auth/gmail.messages.delete https://www.googleapis.com/auth/gmail.messages.readonly", routes = [{ method = "DELETE", path = "/gmail/v1/users/me/messages" }, { method = "DELETE", path = "/gmail/v1/users/me/threads" }] },
+]

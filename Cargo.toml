@@ -1,6 +1,6 @@
 [package]
 name = "plugin-gmail"
-version = "0.2.0"
+version = "0.4.0"
 edition = "2024"
 license = "MIT"
 
@@ -9,9 +9,10 @@ name = "guest"
 crate-type = ["cdylib"]
 
 [dependencies]
+base64 = "0.22"
 serde = "1"
 serde_json = "1"
 url = "2"
-wormation-plugin-sdk = { version = "=0.3.0", features = ["guest-v3", "forms"] }
+wormation-plugin-sdk = { version = "=0.13.0", features = ["guest-v3", "forms"] }
 
 [workspace]
